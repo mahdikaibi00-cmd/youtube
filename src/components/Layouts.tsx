@@ -2341,242 +2341,43 @@ export const Style11Scene: React.FC<{ scene: any, duration: number, isEven: bool
   );
 };
 
+type YouTubeLookId =
+  | 'fullscreen_popup'
+  | 'anamorphic_matte'
+  | 'ambient_cinema_95'
+  | 'dynamic_island'
+  | 'cinema_viewfinder';
+
 interface YouTubeVariantSpec {
-  id: string;
-  top: string;
-  left: string;
-  width: string;
-  height: string;
-  radius: number;
-  border: string;
-  boxShadow: string;
-  ambientStyle: (frame: number, dur: number) => React.CSSProperties;
-  scrim: (accent: string, frame: number, dur: number) => React.CSSProperties;
-  hasFineGrid?: boolean;
-  hasFloorGlow?: boolean;
-  motionType: 'zoom' | 'slideLeft' | 'slideRight' | 'rise' | 'tiltPos' | 'tiltNeg';
-  sourcePos:
-    | 'inner_top_left'
-    | 'inner_top_right'
-    | 'inner_bottom_left'
-    | 'inner_bottom_right'
-    | 'margin_right'
-    | 'margin_left'
-    | 'below_center'
-    | 'player_footer';
-  progressMode: 'none' | 'inner_bottom' | 'outer_below' | 'player_footer';
+  id: YouTubeLookId;
+  hookSafe: boolean;
 }
 
 const YOUTUBE_VARIANTS: YouTubeVariantSpec[] = [
-  {
-    id: 'wide_cinema',
-    top: '4.5%',
-    left: '7%',
-    width: '86%',
-    height: '70%',
-    radius: 16,
-    border: '1px solid rgba(255, 255, 255, 0.14)',
-    boxShadow: '0 36px 96px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.14)',
-    ambientStyle: (frame, dur) => {
-      const drift = interpolate(frame, [0, dur], [0, 6], { extrapolateRight: 'clamp' });
-      return {
-        opacity: 0.74,
-        filter: 'blur(94px) saturate(2.35) contrast(1.34) brightness(0.82)',
-        transform: `scale(2.3) rotate(${10 + drift}deg)`,
-      };
-    },
-    scrim: () => ({
-      background:
-        'radial-gradient(ellipse at 50% 42%, rgba(6, 7, 12, 0.42) 0%, rgba(5, 6, 10, 0.80) 66%, #040508 100%)',
-    }),
-    motionType: 'zoom',
-    sourcePos: 'inner_bottom_right',
-    progressMode: 'inner_bottom',
-  },
-  {
-    id: 'studio_showcase',
-    top: '5.5%',
-    left: '13.5%',
-    width: '73%',
-    height: '70%',
-    radius: 20,
-    border: '1px solid rgba(255, 255, 255, 0.18)',
-    boxShadow: '0 32px 88px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
-    ambientStyle: (frame, dur) => {
-      const drift = interpolate(frame, [0, dur], [0, 8], { extrapolateRight: 'clamp' });
-      return {
-        opacity: 0.76,
-        filter: 'blur(98px) saturate(2.45) contrast(1.36) brightness(0.80)',
-        transform: `scaleX(-2.35) scaleY(2.35) rotate(${-16 - drift}deg)`,
-      };
-    },
-    scrim: () => ({
-      background:
-        'radial-gradient(circle at 26% 24%, rgba(6, 10, 18, 0.40) 0%, rgba(5, 7, 13, 0.78) 58%, rgba(4, 5, 9, 0.93) 100%)',
-    }),
-    motionType: 'rise',
-    sourcePos: 'inner_top_left',
-    progressMode: 'none',
-  },
-  {
-    id: 'left_offset',
-    top: '6%',
-    left: '5.5%',
-    width: '67%',
-    height: '68%',
-    radius: 18,
-    border: '1px solid rgba(255, 255, 255, 0.15)',
-    boxShadow: '0 28px 80px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.15)',
-    ambientStyle: (frame, dur) => {
-      const drift = interpolate(frame, [0, dur], [0, 7], { extrapolateRight: 'clamp' });
-      return {
-        opacity: 0.72,
-        filter: 'blur(102px) saturate(2.3) contrast(1.34) brightness(0.80)',
-        transform: `scale(2.4) translate(${6 - drift * 0.4}%, ${-4 + drift * 0.3}%) rotate(${22 + drift}deg)`,
-      };
-    },
-    scrim: () => ({
-      background:
-        'radial-gradient(circle at 78% 50%, rgba(7, 9, 13, 0.44) 0%, rgba(6, 8, 12, 0.78) 56%, rgba(4, 5, 8, 0.94) 100%)',
-    }),
-    hasFineGrid: true,
-    motionType: 'slideLeft',
-    sourcePos: 'margin_right',
-    progressMode: 'none',
-  },
-  {
-    id: 'right_offset',
-    top: '6%',
-    left: '27.5%',
-    width: '67%',
-    height: '67%',
-    radius: 18,
-    border: '1px solid rgba(255, 255, 255, 0.15)',
-    boxShadow: '0 28px 80px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.15)',
-    ambientStyle: (frame, dur) => {
-      const drift = interpolate(frame, [0, dur], [0, 7], { extrapolateRight: 'clamp' });
-      return {
-        opacity: 0.72,
-        filter: 'blur(98px) saturate(2.35) contrast(1.34) brightness(0.80)',
-        transform: `scale(2.35) translate(${-5 + drift * 0.4}%, 3%) rotate(${-24 - drift}deg)`,
-      };
-    },
-    scrim: () => ({
-      background:
-        'radial-gradient(circle at 24% 46%, rgba(7, 7, 11, 0.46) 0%, rgba(6, 6, 10, 0.80) 58%, #040508 100%)',
-    }),
-    motionType: 'slideRight',
-    sourcePos: 'margin_left',
-    progressMode: 'outer_below',
-  },
-  {
-    id: 'compact_gallery',
-    top: '7%',
-    left: '20.5%',
-    width: '59%',
-    height: '61%',
-    radius: 20,
-    border: '1px solid rgba(255, 255, 255, 0.16)',
-    boxShadow: '0 28px 76px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.2)',
-    ambientStyle: (frame, dur) => {
-      const drift = interpolate(frame, [0, dur], [0, 5], { extrapolateRight: 'clamp' });
-      return {
-        opacity: 0.72,
-        filter: 'blur(108px) saturate(2.4) contrast(1.34) brightness(0.80)',
-        transform: `scale(2.45) scaleY(-1) rotate(${14 - drift}deg)`,
-      };
-    },
-    scrim: () => ({
-      background:
-        'linear-gradient(180deg, rgba(6, 8, 14, 0.78) 0%, rgba(8, 12, 20, 0.48) 50%, rgba(4, 5, 9, 0.92) 100%)',
-    }),
-    hasFloorGlow: true,
-    motionType: 'rise',
-    sourcePos: 'below_center',
-    progressMode: 'none',
-  },
-  {
-    id: 'perspective_stage',
-    top: '6%',
-    left: '15%',
-    width: '70%',
-    height: '68%',
-    radius: 22,
-    border: '1px solid rgba(255, 255, 255, 0.18)',
-    boxShadow: '0 36px 96px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
-    ambientStyle: (frame, dur) => {
-      const drift = interpolate(frame, [0, dur], [0, 9], { extrapolateRight: 'clamp' });
-      return {
-        opacity: 0.75,
-        filter: 'blur(96px) saturate(2.45) contrast(1.36) brightness(0.82)',
-        transform: `scale(2.35) rotate(${172 + drift}deg)`,
-      };
-    },
-    scrim: () => ({
-      background:
-        'radial-gradient(circle at 50% 44%, rgba(6, 9, 14, 0.42) 0%, rgba(5, 8, 13, 0.80) 60%, #040508 100%)',
-    }),
-    motionType: 'tiltPos',
-    sourcePos: 'inner_bottom_left',
-    progressMode: 'inner_bottom',
-  },
-  {
-    id: 'cinema_player',
-    top: '4.8%',
-    left: '12%',
-    width: '76%',
-    height: '71%',
-    radius: 18,
-    border: '1px solid rgba(255, 255, 255, 0.16)',
-    boxShadow: '0 34px 90px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.14)',
-    ambientStyle: (frame, dur) => {
-      const drift = interpolate(frame, [0, dur], [0, 6], { extrapolateRight: 'clamp' });
-      return {
-        opacity: 0.74,
-        filter: 'blur(94px) saturate(2.35) contrast(1.34) brightness(0.82)',
-        transform: `scaleX(-2.35) scaleY(2.35) rotate(${-164 + drift}deg)`,
-      };
-    },
-    scrim: () => ({
-      background:
-        'radial-gradient(ellipse at 50% 45%, rgba(7, 7, 12, 0.42) 0%, rgba(6, 6, 10, 0.78) 62%, #040407 100%)',
-    }),
-    motionType: 'zoom',
-    sourcePos: 'player_footer',
-    progressMode: 'player_footer',
-  },
-  {
-    id: 'ambient_glass_tilt',
-    top: '5.5%',
-    left: '16%',
-    width: '68%',
-    height: '69%',
-    radius: 22,
-    border: '1px solid rgba(255, 255, 255, 0.17)',
-    boxShadow: '0 34px 88px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.18)',
-    ambientStyle: (frame, dur) => {
-      const drift = interpolate(frame, [0, dur], [0, 10], { extrapolateRight: 'clamp' });
-      return {
-        opacity: 0.76,
-        filter: 'blur(98px) saturate(2.5) contrast(1.36) brightness(0.82)',
-        transform: `scale(2.4) rotate(${32 - drift}deg)`,
-      };
-    },
-    scrim: () => ({
-      background:
-        'radial-gradient(circle at 52% 45%, rgba(6, 7, 11, 0.42) 0%, rgba(5, 6, 10, 0.78) 62%, #040508 100%)',
-    }),
-    motionType: 'tiltNeg',
-    sourcePos: 'inner_top_right',
-    progressMode: 'none',
-  },
+  { id: 'fullscreen_popup', hookSafe: true },
+  { id: 'anamorphic_matte', hookSafe: true },
+  { id: 'ambient_cinema_95', hookSafe: false },
+  { id: 'dynamic_island', hookSafe: true },
+  { id: 'cinema_viewfinder', hookSafe: false },
 ];
+
+const HOOK_SAFE_YOUTUBE_INDICES = [0, 1, 3];
 
 const formatClipClock = (seconds: number): string => {
   const s = Math.max(0, Math.floor(seconds));
   const mins = Math.floor(s / 60);
   const secs = s % 60;
   return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+};
+
+const easeOutCubicYT = (x: number): number => {
+  const t = Math.max(0, Math.min(1, x));
+  return 1 - Math.pow(1 - t, 3);
+};
+
+const easeInCubicYT = (x: number): number => {
+  const t = Math.max(0, Math.min(1, x));
+  return t * t * t;
 };
 
 const pickYouTubeVariantIndex = (scene: any): number => {
@@ -2588,10 +2389,22 @@ const pickYouTubeVariantIndex = (scene: any): number => {
 
   const sceneIdStr = String(scene.scene_id || '');
   const numMatch = sceneIdStr.match(/(\d+)/);
-  if (numMatch) {
-    const num = parseInt(numMatch[1], 10);
-    // Multiply by 5 (coprime to 8) so nearby scenes never repeat the same layout
-    return (num * 5) % YOUTUBE_VARIANTS.length;
+  const sceneNum = numMatch
+    ? parseInt(numMatch[1], 10)
+    : typeof scene.scene_index === 'number'
+      ? scene.scene_index
+      : -1;
+  const startMs = Number(scene.timing?.start_ms ?? -1);
+  const isHookScene = (sceneNum >= 0 && sceneNum <= 3) || (startMs >= 0 && startMs < 18000);
+
+  if (isHookScene) {
+    const hIdx = sceneNum >= 0 ? sceneNum : Math.max(0, Math.floor(startMs / 3500));
+    return HOOK_SAFE_YOUTUBE_INDICES[hIdx % HOOK_SAFE_YOUTUBE_INDICES.length];
+  }
+
+  if (sceneNum >= 0) {
+    // Coprime stride (3 vs 5) guarantees adjacent scenes never repeat the same look
+    return (sceneNum * 3) % YOUTUBE_VARIANTS.length;
   }
 
   const seedStr = `${scene.media_path || ''}|${scene.timing?.start_ms || 0}`;
@@ -2602,11 +2415,275 @@ const pickYouTubeVariantIndex = (scene: any): number => {
   return Math.abs(h) % YOUTUBE_VARIANTS.length;
 };
 
+/** Crisp monochrome white YouTube play glyph (matches theatrical documentary archival credits). */
+const YouTubeGlyph: React.FC<{ width?: number; opacity?: number }> = ({ width = 32, opacity = 0.92 }) => {
+  const height = Math.round(width * 0.714);
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox="0 0 28 20"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      style={{ display: 'block', flexShrink: 0, opacity }}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M27.42 3.12C27.1 1.9 26.14 0.94 24.92 0.62C22.72 0.03 14 0.03 14 0.03C14 0.03 5.28 0.03 3.08 0.62C1.86 0.94 0.9 1.9 0.58 3.12C0 5.32 0 10 0 10C0 10 0 14.68 0.58 16.88C0.9 18.1 1.86 19.06 3.08 19.38C5.28 19.97 14 19.97 14 19.97C14 19.97 22.72 19.97 24.92 19.38C26.14 19.06 27.1 18.1 27.42 16.88C28 14.68 28 10 28 10C28 10 28 5.32 27.42 3.12ZM11.2 14.24V5.76L18.54 10L11.2 14.24Z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+};
+
+/** Clean, crisp YouTube footage presentation without double teal-orange crushing or dark fade-in blinks. */
+const CleanYouTubeFootage: React.FC<{
+  scene: any;
+  duration: number;
+  isEven: boolean;
+}> = ({ scene, duration, isEven }) => {
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#05060A', overflow: 'hidden' }}>
+      <AbsoluteFill style={{ filter: 'contrast(1.05) saturate(1.06) brightness(0.99)' }}>
+        <RawClipSequence scene={scene} duration={duration} isEven={isEven} useOrganicCamera={true} />
+      </AbsoluteFill>
+      {/* Subtle optical edge vignette only — keeps hardware/cars/watches sharp and natural */}
+      <AbsoluteFill
+        style={{
+          pointerEvents: 'none',
+          background: 'radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 56%, rgba(0,0,0,0.34) 100%)',
+        }}
+      />
+    </AbsoluteFill>
+  );
+};
+
 /**
- * YouTubeEvidenceScene
- * Frames third-party YouTube clips across rotating luxury documentary presentations
- * (varied sizes, live abstract video color backdrops, optional slim player scrubber,
- * and plain Source: @handle tags) while keeping the bottom subtitle zone unobstructed.
+ * Look 4 — Apple iOS Dynamic Source Island
+ * Fluid 4-phase spring physics:
+ *   1. Compact obsidian YT orb drops smoothly from top bezel
+ *   2. Liquid horizontal morph with subtle rubbery squash & blur-dissolve text reveal
+ *   3. Live pulsing micro-waveform bars while holding channel credit
+ *   4. Smooth blur-out -> pinch back into compact orb -> glide off top bezel
+ */
+const DynamicSourceIsland: React.FC<{
+  channelName: string;
+  accentColor: string;
+  duration: number;
+}> = ({ channelName, accentColor, duration }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+
+  const safeDur = Math.max(36, duration);
+  const expandStart = 7;
+  const holdEnd = Math.max(expandStart + 18, Math.min(expandStart + 48, safeDur - 18));
+  const retractDur = 16;
+
+  // Phase 1: Elastic Apple drop-in from top bezel
+  const dropSpring = spring({
+    frame: Math.max(0, frame),
+    fps,
+    config: { damping: 13, stiffness: 215, mass: 0.62 },
+  });
+
+  // Phase 2: Liquid horizontal expansion into full credit capsule
+  const expandSpring = spring({
+    frame: Math.max(0, frame - expandStart),
+    fps,
+    config: { damping: 14, stiffness: 175, mass: 0.78 },
+  });
+
+  // Phase 4: Smooth pinch-back & exit
+  const retractRaw = interpolate(frame, [holdEnd, holdEnd + retractDur], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const pinchProgress = easeInCubicYT(
+    interpolate(retractRaw, [0, 0.58], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+  );
+  const exitLift = easeInCubicYT(
+    interpolate(retractRaw, [0.46, 1], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+  );
+
+  const labelText = channelName.toUpperCase();
+  const compactWidth = 76;
+  const expandedWidth = Math.max(310, Math.min(640, 178 + labelText.length * 16.5));
+  const openFactor = Math.max(0, expandSpring * (1 - pinchProgress));
+  const currentWidth = Math.round(compactWidth + (expandedWidth - compactWidth) * openFactor);
+
+  // Subtle Apple-style rubbery height breath during morphing (slight vertical dip mid-stretch)
+  const stretchVelocity = Math.sin(Math.min(1, Math.max(0, openFactor)) * Math.PI);
+  const scaleY = (1 - stretchVelocity * 0.045) * interpolate(exitLift, [0, 1], [1, 0.52]);
+  const scaleX = (1 + stretchVelocity * 0.025) * interpolate(exitLift, [0, 1], [1, 0.52]);
+
+  const translateY =
+    interpolate(dropSpring, [0, 1], [-102, 0]) -
+    interpolate(exitLift, [0, 1], [0, 108]);
+
+  const shellOpacity =
+    interpolate(frame, [0, 4], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) *
+    interpolate(exitLift, [0.55, 1], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
+
+  if (shellOpacity <= 0.01) return null;
+
+  // True iOS blur-dissolve text reveal inside expanding capsule
+  const textIn = interpolate(expandSpring, [0.22, 0.92], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const textOut = interpolate(retractRaw, [0, 0.34], [1, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const textReveal = Math.max(0, Math.min(1, textIn * textOut));
+  const textBlur = (1 - textReveal) * 9;
+  const textScale = interpolate(textReveal, [0, 1], [0.91, 1]);
+
+  // Subtle 4-bar iOS live audio visualizer pulse on the right edge
+  const eqBars = [0, 1, 2, 3].map((idx) => {
+    const wave = 0.35 + 0.65 * Math.abs(Math.sin(frame * 0.24 + idx * 1.35));
+    return Math.round(8 + wave * 14);
+  });
+
+  // Gentle traveling specular sheen across top rim during hold
+  const sheenX = interpolate(frame, [expandStart + 8, expandStart + 36], [-120, 120], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const sheenOpacity = interpolate(
+    frame,
+    [expandStart + 8, expandStart + 18, expandStart + 36],
+    [0, 0.28, 0],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
+
+  return (
+    <div
+      style={{
+        position: 'absolute',
+        top: '34px',
+        left: '50%',
+        transform: `translate(-50%, ${translateY}px) scale(${scaleX}, ${scaleY})`,
+        opacity: shellOpacity,
+        zIndex: 60,
+        pointerEvents: 'none',
+      }}
+    >
+      <div
+        style={{
+          position: 'relative',
+          width: `${currentWidth}px`,
+          height: '64px',
+          borderRadius: '999px',
+          background: 'linear-gradient(180deg, #0D1017 0%, #030407 100%)',
+          border: '1px solid rgba(255, 255, 255, 0.16)',
+          boxShadow:
+            '0 22px 54px rgba(0, 0, 0, 0.78), 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.24)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: currentWidth < 120 ? 'center' : 'space-between',
+          padding: currentWidth < 120 ? '0' : '0 24px',
+          overflow: 'hidden',
+          boxSizing: 'border-box',
+        }}
+      >
+        {/* Subtle liquid glass specular sweep */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background:
+              'linear-gradient(105deg, transparent 32%, rgba(255,255,255,0.45) 50%, transparent 68%)',
+            transform: `translateX(${sheenX}%)`,
+            opacity: sheenOpacity,
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* Left: Crisp white YouTube icon */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: 0 }}>
+          <YouTubeGlyph width={30} opacity={0.96} />
+
+          {/* Center: Blur-dissolving channel name */}
+          {currentWidth >= 120 && (
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '14px',
+                opacity: textReveal,
+                filter: textBlur > 0.1 ? `blur(${textBlur.toFixed(1)}px)` : 'none',
+                transform: `scale(${textScale})`,
+                transformOrigin: 'left center',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+              }}
+            >
+              <div
+                style={{
+                  width: '1px',
+                  height: '20px',
+                  backgroundColor: 'rgba(255, 255, 255, 0.18)',
+                  flexShrink: 0,
+                }}
+              />
+              <span
+                style={{
+                  color: 'rgba(255, 255, 255, 0.94)',
+                  fontFamily: '"Inter", "SF Pro Display", "Roboto", sans-serif',
+                  fontSize: '21px',
+                  fontWeight: 600,
+                  letterSpacing: '0.09em',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                }}
+              >
+                {labelText}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Right: Micro iOS live waveform bars */}
+        {currentWidth >= 210 && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '3.5px',
+              height: '24px',
+              marginLeft: '14px',
+              flexShrink: 0,
+              opacity: textReveal * 0.9,
+            }}
+          >
+            {eqBars.map((barH, bi) => (
+              <span
+                key={bi}
+                style={{
+                  width: '3.5px',
+                  height: `${barH}px`,
+                  borderRadius: '999px',
+                  backgroundColor: accentColor,
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * YouTubeEvidenceScene (v2 — Big-Screen 5-Look Cinema Suite)
+ * Turns third-party YouTube clips into massive, high-end cinema presentations:
+ *   0. fullscreen_popup  — 100% edge-to-edge + spring pop-up/retract source bar
+ *   1. anamorphic_matte  — 100% width 2.35:1 black cinema bars + white YT logo & channel name in bottom-left matte
+ *   2. ambient_cinema_95 — 95% x 88.5% big-screen glass stage over live color-matched bokeh + slim scrubber
+ *   3. dynamic_island    — 100% edge-to-edge + fluid Apple iOS morphing Dynamic Source Island at top center
+ *   4. cinema_viewfinder — 100% edge-to-edge + ultra-thin optical viewfinder brackets, timer & auto-fading credit
  */
 export const YouTubeEvidenceScene = ({
   scene,
@@ -2628,348 +2705,471 @@ export const YouTubeEvidenceScene = ({
       ? YOUTUBE_VARIANTS[Math.abs(variantOverride) % YOUTUBE_VARIANTS.length]
       : YOUTUBE_VARIANTS[pickYouTubeVariantIndex(scene)];
 
-  const progressRatio = Math.min(1, Math.max(0, frame / Math.max(1, safeDuration - 1)));
-  const enterOpacity = interpolate(frame, [0, 10], [0, 1], { extrapolateRight: 'clamp' });
-
   const rawChannel = String(
     scene.youtube_metadata?.channel_name ||
       scene.visual?.youtube_channel_name ||
       ''
   ).trim();
-  const formattedHandle = rawChannel
-    ? rawChannel.startsWith('@')
-      ? rawChannel
-      : `@${rawChannel}`
-    : '';
-  const sourceText = formattedHandle ? `Source: ${formattedHandle}` : 'Source: Reference Clip';
-
-  let cardTransform = 'none';
-  if (spec.motionType === 'zoom') {
-    const s = interpolate(frame, [0, 14], [0.97, 1], { extrapolateRight: 'clamp' });
-    cardTransform = `scale(${s})`;
-  } else if (spec.motionType === 'slideLeft') {
-    const x = interpolate(frame, [0, 14], [-22, 0], { extrapolateRight: 'clamp' });
-    cardTransform = `translateX(${x}px)`;
-  } else if (spec.motionType === 'slideRight') {
-    const x = interpolate(frame, [0, 14], [22, 0], { extrapolateRight: 'clamp' });
-    cardTransform = `translateX(${x}px)`;
-  } else if (spec.motionType === 'rise') {
-    const y = interpolate(frame, [0, 14], [18, 0], { extrapolateRight: 'clamp' });
-    cardTransform = `translateY(${y}px)`;
-  } else if (spec.motionType === 'tiltPos') {
-    const ry = interpolate(frame, [0, safeDuration], [3.6, 0.8], { extrapolateRight: 'clamp' });
-    const rx = interpolate(frame, [0, 18], [1.2, 0], { extrapolateRight: 'clamp' });
-    cardTransform = `perspective(1800px) rotateY(${ry}deg) rotateX(${rx}deg)`;
-  } else if (spec.motionType === 'tiltNeg') {
-    const ry = interpolate(frame, [0, safeDuration], [-3.4, -0.6], { extrapolateRight: 'clamp' });
-    cardTransform = `perspective(1800px) rotateY(${ry}deg)`;
-  }
-
-  const pillStyle: React.CSSProperties = {
-    position: 'absolute',
-    zIndex: 30,
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '9px',
-    padding: '8px 18px',
-    borderRadius: '9999px',
-    backgroundColor: 'rgba(10, 12, 18, 0.78)',
-    backdropFilter: 'blur(10px)',
-    WebkitBackdropFilter: 'blur(10px)',
-    border: '1px solid rgba(255, 255, 255, 0.16)',
-    boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
-    color: 'rgba(255, 255, 255, 0.92)',
-    fontFamily: '"Inter", "Roboto", sans-serif',
-    fontSize: '18px',
-    fontWeight: 500,
-    letterSpacing: '0.01em',
-    pointerEvents: 'none',
-  };
-
-  const dotEl = (
-    <span
-      style={{
-        width: '8px',
-        height: '8px',
-        borderRadius: '50%',
-        backgroundColor: accentColor,
-        flexShrink: 0,
-      }}
-    />
+  const cleanChannel = rawChannel.replace(/^@+/, '').trim();
+  const displayChannel = cleanChannel || 'REFERENCE CLIP';
+  const hasCaptions = Boolean(
+    scene.words &&
+      scene.words.length > 0 &&
+      scene.editorialVariants?.captionEnabled !== false &&
+      (scene.caption_preset || scene.visual?.caption_preset || 'none') !== 'none'
   );
 
+  const progressRatio = Math.min(1, Math.max(0, frame / Math.max(1, safeDuration - 1)));
   const curSec = frame / Math.max(1, fps);
   const totSec = safeDuration / Math.max(1, fps);
 
-  return (
-    <AbsoluteFill style={{ backgroundColor: '#05060A', overflow: 'hidden' }}>
-      <AbsoluteFill
-        style={{
-          transformOrigin: 'center center',
-          pointerEvents: 'none',
-          ...spec.ambientStyle(frame, safeDuration),
-        }}
-      >
-        <RawClipSequence scene={scene} duration={safeDuration} isEven={isEven} useOrganicCamera={false} />
-      </AbsoluteFill>
-      <AbsoluteFill style={{ pointerEvents: 'none', ...spec.scrim(accentColor, frame, safeDuration) }} />
+  // =========================================================================
+  // LOOK 1: FULL-SCREEN + POP-UP / RETRACT SOURCE BAR
+  // =========================================================================
+  if (spec.id === 'fullscreen_popup') {
+    const enterStart = 5;
+    const holdEnd = Math.max(enterStart + 18, Math.min(enterStart + 46, safeDuration - 14));
+    const popIn = spring({
+      frame: Math.max(0, frame - enterStart),
+      fps,
+      config: { damping: 16, stiffness: 195, mass: 0.7 },
+    });
+    const exitP = easeInCubicYT(
+      interpolate(frame, [holdEnd, holdEnd + 12], [0, 1], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      })
+    );
+    const barOpacity =
+      interpolate(frame, [enterStart, enterStart + 6], [0, 1], {
+        extrapolateLeft: 'clamp',
+        extrapolateRight: 'clamp',
+      }) * (1 - exitP);
+    const slideY = interpolate(popIn, [0, 1], [hasCaptions ? -26 : 30, 0]) + exitP * (hasCaptions ? -24 : 26);
+    const blurPx = (1 - Math.min(1, popIn)) * 5 + exitP * 5;
+    const underlineProgress = interpolate(frame, [enterStart + 4, holdEnd], [0, 1], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
 
-      {spec.hasFineGrid && (
-        <AbsoluteFill
-          style={{
-            opacity: 0.14,
-            backgroundImage:
-              'linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)',
-            backgroundSize: '56px 56px',
-            maskImage: 'radial-gradient(ellipse at 50% 45%, black 30%, transparent 85%)',
-            WebkitMaskImage: 'radial-gradient(ellipse at 50% 45%, black 30%, transparent 85%)',
-          }}
-        />
-      )}
+    return (
+      <AbsoluteFill style={{ backgroundColor: '#05060A', overflow: 'hidden' }}>
+        <CleanYouTubeFootage scene={scene} duration={safeDuration} isEven={isEven} />
 
-      {spec.hasFloorGlow && (
-        <div
-          style={{
-            position: 'absolute',
-            top: '65%',
-            left: '26%',
-            width: '48%',
-            height: '12%',
-            borderRadius: '50%',
-            background: `radial-gradient(ellipse at center, ${accentColor}26 0%, transparent 72%)`,
-            filter: 'blur(24px)',
-            pointerEvents: 'none',
-          }}
-        />
-      )}
-
-      <div
-        style={{
-          position: 'absolute',
-          top: spec.top,
-          left: spec.left,
-          width: spec.width,
-          height: spec.height,
-          borderRadius: `${spec.radius}px`,
-          overflow: 'hidden',
-          border: spec.border,
-          boxShadow: spec.boxShadow,
-          backgroundColor: '#0A0D14',
-          opacity: enterOpacity,
-          transform: cardTransform,
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        <div style={{ position: 'relative', flex: 1, overflow: 'hidden' }}>
-          <DualClipBackground scene={scene} duration={safeDuration} isEven={isEven} />
-
-          {spec.sourcePos === 'inner_top_left' && (
-            <div style={{ ...pillStyle, top: '20px', left: '20px' }}>
-              {dotEl}
-              <span>{sourceText}</span>
-            </div>
-          )}
-
-          {spec.sourcePos === 'inner_top_right' && (
-            <div style={{ ...pillStyle, top: '20px', right: '20px' }}>
-              {dotEl}
-              <span>{sourceText}</span>
-            </div>
-          )}
-
-          {spec.sourcePos === 'inner_bottom_left' && (
-            <div
-              style={{
-                ...pillStyle,
-                bottom: spec.progressMode === 'inner_bottom' ? '22px' : '18px',
-                left: '20px',
-              }}
-            >
-              {dotEl}
-              <span>{sourceText}</span>
-            </div>
-          )}
-
-          {spec.sourcePos === 'inner_bottom_right' && (
-            <div
-              style={{
-                ...pillStyle,
-                bottom: spec.progressMode === 'inner_bottom' ? '22px' : '18px',
-                right: '20px',
-              }}
-            >
-              {dotEl}
-              <span>{sourceText}</span>
-            </div>
-          )}
-
-          {spec.progressMode === 'inner_bottom' && (
-            <div
-              style={{
-                position: 'absolute',
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: '3px',
-                backgroundColor: 'rgba(255, 255, 255, 0.16)',
-                zIndex: 35,
-              }}
-            >
-              <div
-                style={{
-                  width: `${progressRatio * 100}%`,
-                  height: '100%',
-                  backgroundColor: accentColor,
-                }}
-              />
-            </div>
-          )}
-        </div>
-
-        {spec.sourcePos === 'player_footer' && (
+        {barOpacity > 0.01 && (
           <div
             style={{
-              position: 'relative',
-              height: '46px',
-              flexShrink: 0,
-              backgroundColor: 'rgba(11, 14, 21, 0.96)',
-              borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: '0 22px',
-              fontFamily: '"Inter", "Roboto", sans-serif',
+              position: 'absolute',
+              left: '64px',
+              ...(hasCaptions ? { top: '48px' } : { bottom: '56px' }),
+              zIndex: 45,
+              opacity: barOpacity,
+              transform: `translateY(${slideY}px)`,
+              filter: blurPx > 0.15 ? `blur(${blurPx.toFixed(1)}px)` : 'none',
+              pointerEvents: 'none',
             }}
           >
             <div
               style={{
-                position: 'absolute',
-                top: '-2px',
-                left: 0,
-                right: 0,
-                height: '3px',
-                backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                position: 'relative',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '18px',
+                padding: '16px 28px',
+                borderRadius: '14px',
+                backgroundColor: 'rgba(8, 10, 16, 0.78)',
+                backdropFilter: 'blur(18px)',
+                WebkitBackdropFilter: 'blur(18px)',
+                border: '1px solid rgba(255, 255, 255, 0.16)',
+                boxShadow: '0 20px 48px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.16)',
+                overflow: 'hidden',
               }}
             >
+              <YouTubeGlyph width={32} opacity={0.95} />
+              <div style={{ width: '1px', height: '24px', backgroundColor: 'rgba(255, 255, 255, 0.18)' }} />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span
+                  style={{
+                    color: 'rgba(255, 255, 255, 0.52)',
+                    fontFamily: '"Inter", "Roboto", sans-serif',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    letterSpacing: '0.16em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  SOURCE
+                </span>
+                <span
+                  style={{
+                    color: 'rgba(255, 255, 255, 0.95)',
+                    fontFamily: '"Inter", "Roboto", sans-serif',
+                    fontSize: '23px',
+                    fontWeight: 600,
+                    letterSpacing: '0.07em',
+                    textTransform: 'uppercase',
+                  }}
+                >
+                  {displayChannel}
+                </span>
+              </div>
+
+              {/* Subtle accent progress hairline */}
               <div
                 style={{
-                  width: `${progressRatio * 100}%`,
-                  height: '100%',
-                  backgroundColor: accentColor,
+                  position: 'absolute',
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  height: '3px',
+                  backgroundColor: 'rgba(255, 255, 255, 0.08)',
                 }}
-              />
+              >
+                <div
+                  style={{
+                    width: `${underlineProgress * 100}%`,
+                    height: '100%',
+                    backgroundColor: accentColor,
+                  }}
+                />
+              </div>
             </div>
-            <span style={{ color: 'rgba(255, 255, 255, 0.9)', fontSize: '17px', fontWeight: 500 }}>
-              {sourceText}
-            </span>
-            <span style={{ color: 'rgba(255, 255, 255, 0.56)', fontSize: '15px', fontWeight: 500 }}>
-              {formatClipClock(curSec)} / {formatClipClock(totSec)}
-            </span>
           </div>
         )}
-      </div>
+      </AbsoluteFill>
+    );
+  }
 
-      {spec.progressMode === 'outer_below' && (
+  // =========================================================================
+  // LOOK 2: ANAMORPHIC 2.35:1 CINEMA MATTE (BLACK BARS + WHITE YT LOGO & CHANNEL)
+  // =========================================================================
+  if (spec.id === 'anamorphic_matte') {
+    const barSettle = easeOutCubicYT(
+      interpolate(frame, [0, 10], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+    );
+    const topBarH = Math.round(interpolate(barSettle, [0, 1], [62, 92]));
+    const botBarH = Math.round(interpolate(barSettle, [0, 1], [66, 98]));
+    const creditWipe = easeOutCubicYT(
+      interpolate(frame, [4, 20], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+    );
+
+    return (
+      <AbsoluteFill style={{ backgroundColor: '#000000', overflow: 'hidden' }}>
+        <CleanYouTubeFootage scene={scene} duration={safeDuration} isEven={isEven} />
+
+        {/* Top theatrical matte bar */}
         <div
           style={{
             position: 'absolute',
-            top: '74.4%',
-            left: spec.left,
-            width: spec.width,
-            height: '3px',
-            borderRadius: '9999px',
-            overflow: 'hidden',
-            backgroundColor: 'rgba(255, 255, 255, 0.14)',
-            opacity: enterOpacity,
-          }}
-        >
-          <div
-            style={{
-              width: `${progressRatio * 100}%`,
-              height: '100%',
-              backgroundColor: accentColor,
-            }}
-          />
-        </div>
-      )}
-
-      {spec.sourcePos === 'margin_right' && (
-        <div
-          style={{
-            position: 'absolute',
-            top: '68%',
-            left: '75.5%',
-            right: '4.5%',
-            opacity: enterOpacity,
-            fontFamily: '"Inter", "Roboto", sans-serif',
-          }}
-        >
-          <div
-            style={{
-              width: '28px',
-              height: '2px',
-              backgroundColor: accentColor,
-              marginBottom: '12px',
-              opacity: 0.85,
-            }}
-          />
-          <div style={{ color: 'rgba(255, 255, 255, 0.88)', fontSize: '20px', fontWeight: 500, lineHeight: 1.35 }}>
-            {sourceText}
-          </div>
-        </div>
-      )}
-
-      {spec.sourcePos === 'margin_left' && (
-        <div
-          style={{
-            position: 'absolute',
-            top: '67%',
-            left: '5.5%',
-            width: '19%',
-            opacity: enterOpacity,
-            fontFamily: '"Inter", "Roboto", sans-serif',
-          }}
-        >
-          <div
-            style={{
-              width: '28px',
-              height: '2px',
-              backgroundColor: accentColor,
-              marginBottom: '12px',
-              opacity: 0.85,
-            }}
-          />
-          <div style={{ color: 'rgba(255, 255, 255, 0.88)', fontSize: '20px', fontWeight: 500, lineHeight: 1.35 }}>
-            {sourceText}
-          </div>
-        </div>
-      )}
-
-      {spec.sourcePos === 'below_center' && (
-        <div
-          style={{
-            position: 'absolute',
-            top: '70.5%',
+            top: 0,
             left: 0,
             right: 0,
-            textAlign: 'center',
-            opacity: enterOpacity,
-            color: 'rgba(255, 255, 255, 0.84)',
-            fontFamily: '"Inter", "Roboto", sans-serif',
-            fontSize: '19px',
-            fontWeight: 500,
-            letterSpacing: '0.02em',
+            height: `${topBarH}px`,
+            backgroundColor: '#000000',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
+            zIndex: 40,
+            pointerEvents: 'none',
+          }}
+        />
+
+        {/* Bottom theatrical matte bar with monochrome white YT logo + uppercase channel name */}
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: `${botBarH}px`,
+            backgroundColor: '#000000',
+            borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+            zIndex: 40,
+            display: 'flex',
+            alignItems: 'center',
+            padding: '0 64px',
+            boxSizing: 'border-box',
             pointerEvents: 'none',
           }}
         >
-          {sourceText}
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '16px',
+              opacity: interpolate(creditWipe, [0, 0.35], [0, 1], { extrapolateRight: 'clamp' }),
+              clipPath: `inset(0 ${((1 - creditWipe) * 100).toFixed(1)}% 0 0)`,
+              WebkitClipPath: `inset(0 ${((1 - creditWipe) * 100).toFixed(1)}% 0 0)`,
+            }}
+          >
+            <YouTubeGlyph width={34} opacity={0.72} />
+            <span
+              style={{
+                color: 'rgba(255, 255, 255, 0.70)',
+                fontFamily: '"Inter", "Roboto", sans-serif',
+                fontSize: '23px',
+                fontWeight: 600,
+                letterSpacing: '0.14em',
+                textTransform: 'uppercase',
+              }}
+            >
+              {displayChannel}
+            </span>
+          </div>
         </div>
-      )}
-
-      <AbsoluteFill style={{ pointerEvents: 'none', mixBlendMode: 'screen', opacity: 0.14 }}>
-        <FilmGrain />
       </AbsoluteFill>
+    );
+  }
+
+  // =========================================================================
+  // LOOK 3: 95% AMBIENT CINEMA STAGE (UPGRADED BIG-SCREEN FRAMED SIGNATURE)
+  // =========================================================================
+  if (spec.id === 'ambient_cinema_95') {
+    const drift = interpolate(frame, [0, safeDuration], [0, 7], { extrapolateRight: 'clamp' });
+    const settleScale = interpolate(
+      easeOutCubicYT(interpolate(frame, [0, 12], [0, 1], { extrapolateRight: 'clamp' })),
+      [0, 1],
+      [1.016, 1.0]
+    );
+    const footerIn = easeOutCubicYT(
+      interpolate(frame, [4, 16], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+    );
+
+    return (
+      <AbsoluteFill style={{ backgroundColor: '#05060A', overflow: 'hidden' }}>
+        {/* Live color-matched blurred bokeh halo peeking cleanly around the 95% rim */}
+        <AbsoluteFill
+          style={{
+            transformOrigin: 'center center',
+            pointerEvents: 'none',
+            opacity: 0.78,
+            filter: 'blur(90px) saturate(2.35) contrast(1.30) brightness(0.76)',
+            transform: `scale(2.25) rotate(${8 + drift}deg)`,
+          }}
+        >
+          <RawClipSequence scene={scene} duration={safeDuration} isEven={isEven} useOrganicCamera={false} />
+        </AbsoluteFill>
+
+        <AbsoluteFill
+          style={{
+            pointerEvents: 'none',
+            background:
+              'radial-gradient(ellipse at 50% 46%, rgba(5, 6, 10, 0.30) 0%, rgba(4, 5, 9, 0.72) 72%, #030407 100%)',
+          }}
+        />
+
+        {/* Massive 95% x 88.5% framed widescreen glass stage */}
+        <div
+          style={{
+            position: 'absolute',
+            top: '3.0%',
+            left: '2.5%',
+            width: '95%',
+            height: '88.5%',
+            borderRadius: '22px',
+            overflow: 'hidden',
+            border: '1.5px solid rgba(255, 255, 255, 0.16)',
+            boxShadow:
+              '0 34px 92px rgba(0, 0, 0, 0.88), inset 0 1px 0 rgba(255, 255, 255, 0.22)',
+            backgroundColor: '#080A10',
+            transform: `scale(${settleScale})`,
+            transformOrigin: 'center center',
+          }}
+        >
+          <CleanYouTubeFootage scene={scene} duration={safeDuration} isEven={isEven} />
+
+          {/* Slim glowing playback scrubber along inner bottom edge */}
+          <div
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: 0,
+              height: '4px',
+              backgroundColor: 'rgba(255, 255, 255, 0.14)',
+              zIndex: 35,
+              pointerEvents: 'none',
+            }}
+          >
+            <div
+              style={{
+                width: `${progressRatio * 100}%`,
+                height: '100%',
+                backgroundColor: accentColor,
+                boxShadow: `0 0 12px ${accentColor}`,
+              }}
+            />
+          </div>
+        </div>
+
+        {/* Clean minimal source footer tucked in the bottom rim */}
+        <div
+          style={{
+            position: 'absolute',
+            left: '3.0%',
+            right: '3.0%',
+            bottom: '2.1%',
+            zIndex: 35,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            opacity: footerIn,
+            pointerEvents: 'none',
+          }}
+        >
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '13px' }}>
+            <YouTubeGlyph width={28} opacity={0.82} />
+            <span
+              style={{
+                color: 'rgba(255, 255, 255, 0.82)',
+                fontFamily: '"Inter", "Roboto", sans-serif',
+                fontSize: '20px',
+                fontWeight: 600,
+                letterSpacing: '0.11em',
+                textTransform: 'uppercase',
+              }}
+            >
+              {displayChannel}
+            </span>
+          </div>
+
+          <span
+            style={{
+              color: 'rgba(255, 255, 255, 0.48)',
+              fontFamily: '"Inter", "Roboto", sans-serif',
+              fontSize: '18px',
+              fontWeight: 500,
+              fontVariantNumeric: 'tabular-nums',
+              letterSpacing: '0.06em',
+            }}
+          >
+            {formatClipClock(curSec)} / {formatClipClock(totSec)}
+          </span>
+        </div>
+      </AbsoluteFill>
+    );
+  }
+
+  // =========================================================================
+  // LOOK 4: APPLE iOS DYNAMIC SOURCE ISLAND
+  // =========================================================================
+  if (spec.id === 'dynamic_island') {
+    return (
+      <AbsoluteFill style={{ backgroundColor: '#05060A', overflow: 'hidden' }}>
+        <CleanYouTubeFootage scene={scene} duration={safeDuration} isEven={isEven} />
+        <DynamicSourceIsland
+          channelName={displayChannel}
+          accentColor={accentColor}
+          duration={safeDuration}
+        />
+      </AbsoluteFill>
+    );
+  }
+
+  // =========================================================================
+  // LOOK 5: CINEMA FORENSIC VIEWFINDER (FULL-BLEED + AUTO-FADING BRACKETS & CREDIT)
+  // =========================================================================
+  const vfFadeOutStart = Math.max(26, Math.min(54, safeDuration - 16));
+  const vfOpacity =
+    easeOutCubicYT(
+      interpolate(frame, [0, 8], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
+    ) *
+    (1 -
+      easeInCubicYT(
+        interpolate(frame, [vfFadeOutStart, vfFadeOutStart + 14], [0, 1], {
+          extrapolateLeft: 'clamp',
+          extrapolateRight: 'clamp',
+        })
+      ));
+  const recPulse = 0.55 + 0.45 * Math.sin(frame * 0.22);
+  const bracketStroke = '2px solid rgba(255, 255, 255, 0.36)';
+  const bracketSize = '30px';
+
+  return (
+    <AbsoluteFill style={{ backgroundColor: '#05060A', overflow: 'hidden' }}>
+      <CleanYouTubeFootage scene={scene} duration={safeDuration} isEven={isEven} />
+
+      {vfOpacity > 0.01 && (
+        <AbsoluteFill style={{ opacity: vfOpacity, pointerEvents: 'none', zIndex: 45 }}>
+          {/* Subtle optical corner framing marks */}
+          <div style={{ position: 'absolute', top: '40px', left: '48px', width: bracketSize, height: bracketSize, borderTop: bracketStroke, borderLeft: bracketStroke }} />
+          <div style={{ position: 'absolute', top: '40px', right: '48px', width: bracketSize, height: bracketSize, borderTop: bracketStroke, borderRight: bracketStroke }} />
+          <div style={{ position: 'absolute', bottom: '40px', left: '48px', width: bracketSize, height: bracketSize, borderBottom: bracketStroke, borderLeft: bracketStroke }} />
+          <div style={{ position: 'absolute', bottom: '40px', right: '48px', width: bracketSize, height: bracketSize, borderBottom: bracketStroke, borderRight: bracketStroke }} />
+
+          {/* Top-left quiet live indicator + clip timer */}
+          <div
+            style={{
+              position: 'absolute',
+              top: '50px',
+              left: '86px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '12px',
+              padding: '8px 16px',
+              borderRadius: '999px',
+              backgroundColor: 'rgba(6, 8, 13, 0.56)',
+              backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+            }}
+          >
+            <span
+              style={{
+                width: '9px',
+                height: '9px',
+                borderRadius: '50%',
+                backgroundColor: accentColor,
+                opacity: recPulse,
+                boxShadow: `0 0 10px ${accentColor}`,
+              }}
+            />
+            <span
+              style={{
+                color: 'rgba(255, 255, 255, 0.86)',
+                fontFamily: '"Inter", "Roboto", sans-serif',
+                fontSize: '18px',
+                fontWeight: 600,
+                fontVariantNumeric: 'tabular-nums',
+                letterSpacing: '0.10em',
+              }}
+            >
+              {formatClipClock(curSec)}
+            </span>
+          </div>
+
+          {/* Clean source credit (auto-dodges bottom captions by shifting top-right when captions are on) */}
+          <div
+            style={{
+              position: 'absolute',
+              ...(hasCaptions
+                ? { top: '50px', right: '86px' }
+                : { bottom: '50px', left: '86px' }),
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '14px',
+              padding: '10px 22px',
+              borderRadius: '999px',
+              backgroundColor: 'rgba(6, 8, 13, 0.62)',
+              backdropFilter: 'blur(14px)',
+              WebkitBackdropFilter: 'blur(14px)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
+            }}
+          >
+            <YouTubeGlyph width={28} opacity={0.88} />
+            <span
+              style={{
+                color: 'rgba(255, 255, 255, 0.90)',
+                fontFamily: '"Inter", "Roboto", sans-serif',
+                fontSize: '20px',
+                fontWeight: 600,
+                letterSpacing: '0.10em',
+                textTransform: 'uppercase',
+              }}
+            >
+              {displayChannel}
+            </span>
+          </div>
+        </AbsoluteFill>
+      )}
     </AbsoluteFill>
   );
 };
