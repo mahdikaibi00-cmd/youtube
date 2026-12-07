@@ -1515,7 +1515,7 @@ jobs:
               timeline = data.get('timeline', [])
               valid_clips = [
                   os.path.join(assets_dir, f) for f in os.listdir(assets_dir)
-                  if f.lower().endswith(('.mp4', '.mov', '.webm')) and not f.lower().startswith('explain_') and os.path.getsize(os.path.join(assets_dir, f)) > 1024
+                  if f.lower().endswith(('.mp4', '.mov', '.webm')) and not f.lower().startswith(('explain_', 'overlay_')) and os.path.getsize(os.path.join(assets_dir, f)) > 1024
               ]
               if not valid_clips:
                   print('[AUTO-HEAL] No valid video clips found in assets to use as donor pool.')
@@ -1539,6 +1539,35 @@ jobs:
                               shutil.copyfile(donor, target_path)
                               print(f'[AUTO-HEAL] Rescued missing asset: {fname} <- {os.path.basename(donor)}')
                               healed += 1
+                  ov_linked = 0
+                  ov_pruned = 0
+                  for idx_s, s in enumerate(timeline):
+                      sid = str(s.get('scene_id') or f'scene_{idx_s:04d}')
+                      ov_fname = f'overlay_{sid}.webm'
+                      ov_disk = os.path.join(assets_dir, ov_fname)
+                      ov_rel = f'{vault_dir}/assets/{ov_fname}'
+                      cur_ov = s.get('overlay_video_path') or (s.get('visual') or {}).get('overlay_video_path') or ''
+                      if os.path.exists(ov_disk) and os.path.getsize(ov_disk) > 4096:
+                          if cur_ov != ov_rel:
+                              s['overlay_video_path'] = ov_rel
+                              s['reactive_overlay_ready'] = True
+                              if isinstance(s.get('visual'), dict):
+                                  s['visual']['overlay_video_path'] = ov_rel
+                                  s['visual']['reactive_overlay_ready'] = True
+                              ov_linked += 1
+                      elif cur_ov:
+                          cur_disk = os.path.join(assets_dir, os.path.basename(str(cur_ov)))
+                          if not os.path.exists(cur_disk) or os.path.getsize(cur_disk) <= 4096:
+                              s.pop('overlay_video_path', None)
+                              s['reactive_overlay_ready'] = False
+                              if isinstance(s.get('visual'), dict):
+                                  s['visual'].pop('overlay_video_path', None)
+                                  s['visual']['reactive_overlay_ready'] = False
+                              ov_pruned += 1
+                  if ov_linked or ov_pruned:
+                      with open(tl_path, 'w', encoding='utf-8') as f_out:
+                          json.dump(data, f_out, indent=2)
+                      print(f'[REACTIVE-OVERLAYS] Auto-linked {ov_linked} valid .webm overlay(s), pruned {ov_pruned} missing reference(s).')
                   if healed > 0:
                       print(f'[AUTO-HEAL] Successfully rescued {healed} missing media files.')
                   else:

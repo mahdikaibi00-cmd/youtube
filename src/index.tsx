@@ -49,6 +49,7 @@ import { CinematicMatchCutTransition } from './components/transition10';
 import { CameraWallTransition } from './components/transition11';
 import { ShortsGlassOutro } from './components/ShortsGlassOutro';
 import { AnimatedExplanation } from './components/AnimatedExplanation';
+import { ReactiveFootageScene } from './components/ReactiveOverlayLayer';
 import { ShowcaseRegistry } from './Showcases';
 
 
@@ -273,6 +274,9 @@ const SceneContent = ({ scene, index }: any) => {
             ? scene.visual.explanation_payload
             : null;
     const isExplanation = !isLiquidGrid && (explicitExplanationType || (!isYouTube && Boolean(explanationPayloadObj)));
+    const reactiveOverlayPath = scene.overlay_video_path || scene.visual?.overlay_video_path || '';
+    const footageFxSpec = scene.footage_fx || scene.visual?.footage_fx || null;
+    const hasReactiveOverlay = Boolean(reactiveOverlayPath && String(reactiveOverlayPath).trim() !== '');
 
     return (
         <AbsoluteFill>
@@ -326,20 +330,28 @@ const SceneContent = ({ scene, index }: any) => {
                     durationInFrames={scene.visualDurFrames || Math.max(1, scene.audioDurFrames - scene.overlapFrames)}
                 />
             ) : (
-                <div style={{ position: 'absolute', inset: 0, animationName: scene.cutStyle === 'split_cut' ? 'none' : 'crossFocus', animationDuration: `${scene.overlapFrames / fps}s` }}>
-                    <div style={{ position: 'absolute', inset: 0, animationName: scene.overlay_image ? 'slowZoomBg' : 'none', animationDuration: `${scene.visualDurFrames / fps}s`, animationTimingFunction: 'linear', animationFillMode: 'forwards' }}>
-                        <LayoutRouter scene={scene} duration={scene.visualDurFrames} isEven={scene.isEven} variants={scene.editorialVariants} />
+                <ReactiveFootageScene
+                    footageFx={footageFxSpec}
+                    overlayVideoPath={reactiveOverlayPath}
+                    behindSubjectMaskPath={scene.behind_subject_mask_path || scene.visual?.behind_subject_mask_path || ''}
+                    sceneStartMs={scene.timing?.start_ms || 0}
+                    sceneDurationMs={scene.timing?.duration_ms || Math.round(((scene.visualDurFrames || 90) / fps) * 1000)}
+                >
+                    <div style={{ position: 'absolute', inset: 0, animationName: scene.cutStyle === 'split_cut' ? 'none' : 'crossFocus', animationDuration: `${scene.overlapFrames / fps}s` }}>
+                        <div style={{ position: 'absolute', inset: 0, animationName: scene.overlay_image ? 'slowZoomBg' : 'none', animationDuration: `${scene.visualDurFrames / fps}s`, animationTimingFunction: 'linear', animationFillMode: 'forwards' }}>
+                            <LayoutRouter scene={scene} duration={scene.visualDurFrames} isEven={scene.isEven} variants={scene.editorialVariants} />
+                        </div>
+                        <div style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', pointerEvents: 'none' }}>
+                            {scene.visual_elements?.map((el: any, elIdx: number) => {
+                                const mediaPath = (scene.media_paths || (scene.media_path ? [scene.media_path] : []))[elIdx];
+                                if (el.role && el.role !== 'background' && el.role !== 'video' && mediaPath && !mediaPath.endsWith('.mp4')) {
+                                    return <DynamicElement key={`fg-${elIdx}`} src={staticFile(mediaPath)} duration={scene.visualDurFrames} motion={el.motion} continuousMotion={el.continuous_motion} delay={Math.round((scene.stagger || 0) * fps * elIdx)} treatment={el.treatment} depth={el.depth} transformOrigin={el.transform_origin} composition={el.composition} role={el.role} focus={scene.focus} />;
+                                }
+                                return null;
+                            })}
+                        </div>
                     </div>
-                    <div style={{ position: 'absolute', inset: 0, transformStyle: 'preserve-3d', pointerEvents: 'none' }}>
-                        {scene.visual_elements?.map((el: any, elIdx: number) => {
-                            const mediaPath = (scene.media_paths || (scene.media_path ? [scene.media_path] : []))[elIdx];
-                            if (el.role && el.role !== 'background' && el.role !== 'video' && mediaPath && !mediaPath.endsWith('.mp4')) {
-                                return <DynamicElement key={`fg-${elIdx}`} src={staticFile(mediaPath)} duration={scene.visualDurFrames} motion={el.motion} continuousMotion={el.continuous_motion} delay={Math.round((scene.stagger || 0) * fps * elIdx)} treatment={el.treatment} depth={el.depth} transformOrigin={el.transform_origin} composition={el.composition} role={el.role} focus={scene.focus} />;
-                            }
-                            return null;
-                        })}
-                    </div>
-                </div>
+                </ReactiveFootageScene>
             )}
             <EffectsDirector variants={scene.editorialVariants} events={scene.events} />
             <Sequence from={0} durationInFrames={Math.max(1, scene.audioDurFrames - scene.overlapFrames)}>
@@ -350,7 +362,7 @@ const SceneContent = ({ scene, index }: any) => {
                     <CinematicOverlay src={scene.overlay_image} durationInFrames={Math.max(1, scene.visualDurFrames - Math.floor((Math.max(0, (scene.overlay_start_ms || scene.timing.start_ms) - scene.timing.start_ms) / 1000) * fps))} />
                 </Sequence>
             )}
-            {scene.words && scene.words.length > 0 && !isAnimatedNumber && !isExplanation && scene.editorialVariants?.captionEnabled !== false && scene.scene_type !== 'floating_cards' && scene.visual?.scene_type !== 'floating_cards' && (scene.scene_type !== 'monolith' || !scene.monolith_payload?.assetSrc) && scene.scene_type !== 'magnates_2.5d' && scene.scene_type !== 'two_part_whip' && (!scene.floating_cards_payload || Object.keys(scene.floating_cards_payload).length === 0) && (!scene.visual?.floating_cards_payload || Object.keys(scene.visual?.floating_cards_payload).length === 0) && (!scene.monolith_payload?.assetSrc) && (scene.caption_preset || scene.visual?.caption_preset) !== 'none' && (
+            {scene.words && scene.words.length > 0 && !isAnimatedNumber && !isExplanation && !hasReactiveOverlay && scene.editorialVariants?.captionEnabled !== false && scene.scene_type !== 'floating_cards' && scene.visual?.scene_type !== 'floating_cards' && (scene.scene_type !== 'monolith' || !scene.monolith_payload?.assetSrc) && scene.scene_type !== 'magnates_2.5d' && scene.scene_type !== 'two_part_whip' && (!scene.floating_cards_payload || Object.keys(scene.floating_cards_payload).length === 0) && (!scene.visual?.floating_cards_payload || Object.keys(scene.visual?.floating_cards_payload).length === 0) && (!scene.monolith_payload?.assetSrc) && (scene.caption_preset || scene.visual?.caption_preset) !== 'none' && (
                 <CaptionDirector scene={scene} />
             )}
         </AbsoluteFill>
