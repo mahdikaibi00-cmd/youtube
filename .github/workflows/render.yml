@@ -791,7 +791,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        worker: [0, 1, 2, 3, 4, 5]
+        worker: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
     steps:
       - name: Free Runner Disk Space (Pre-Pull)
         run: |
@@ -913,10 +913,10 @@ jobs:
       - name: Run Download, Overlay & Explanation Workers in Container
         env:
           DOWNLOAD_WORKER_ID: ${{ matrix.worker }}
-          DOWNLOAD_TOTAL_WORKERS: "6"
+          DOWNLOAD_TOTAL_WORKERS: "10"
           EXPLAIN_WORKER_ID: ${{ matrix.worker }}
-          EXPLAIN_TOTAL_WORKERS: "6"
-          YOUTUBE_TOTAL_WORKERS: "13"
+          EXPLAIN_TOTAL_WORKERS: "10"
+          YOUTUBE_TOTAL_WORKERS: "9"
           CHANNEL_NAME: ${{ inputs.channel_name }}
           DRIVE_BASE_DIR: "Colab_AutoVideoCreator"
           VAULT_NAME: ${{ needs.creation_job.outputs.vault_name }}
@@ -945,10 +945,10 @@ jobs:
             -v /tmp:/tmp \
             -w "$GITHUB_WORKSPACE" \
             -e DOWNLOAD_WORKER_ID="${{ matrix.worker }}" \
-            -e DOWNLOAD_TOTAL_WORKERS="6" \
+            -e DOWNLOAD_TOTAL_WORKERS="10" \
             -e EXPLAIN_WORKER_ID="${{ matrix.worker }}" \
-            -e EXPLAIN_TOTAL_WORKERS="6" \
-            -e YOUTUBE_TOTAL_WORKERS="13" \
+            -e EXPLAIN_TOTAL_WORKERS="10" \
+            -e YOUTUBE_TOTAL_WORKERS="9" \
             -e CHANNEL_NAME="${{ inputs.channel_name }}" \
             -e DRIVE_BASE_DIR="Colab_AutoVideoCreator" \
             -e VAULT_NAME="${{ needs.creation_job.outputs.vault_name }}" \
@@ -1036,7 +1036,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        worker: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        worker: [0, 1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: Free Runner Disk Space & Expand RAM (Swap)
         run: |
@@ -1123,7 +1123,7 @@ jobs:
       - name: Run YouTube Download Worker
         env:
           YOUTUBE_WORKER_ID: ${{ matrix.worker }}
-          YOUTUBE_TOTAL_WORKERS: 13
+          YOUTUBE_TOTAL_WORKERS: 9
           YOUTUBE_COOKIES: ${{ secrets.YOUTUBE_COOKIES }}
           YOUTUBE_PO_TOKEN: ${{ secrets.YOUTUBE_PO_TOKEN }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
@@ -1256,9 +1256,9 @@ jobs:
           CHANNEL_NAME: ${{ inputs.channel_name }}
           VAULT_NAME: ${{ needs.creation_job.outputs.vault_name }}
           DRIVE_BASE_DIR: "Colab_AutoVideoCreator"
-          DOWNLOAD_TOTAL_WORKERS: "6"
-          YOUTUBE_TOTAL_WORKERS: "13"
-          EXPLAIN_TOTAL_WORKERS: "6"
+          DOWNLOAD_TOTAL_WORKERS: "10"
+          YOUTUBE_TOTAL_WORKERS: "9"
+          EXPLAIN_TOTAL_WORKERS: "10"
           GITHUB_RUN_ID: ${{ github.run_id }}
           GH_TOKEN: ${{ github.token }}
           NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}

@@ -197,6 +197,28 @@ export const ReactiveFootageScene: React.FC<ReactiveFootageSceneProps> = ({
         />
       )}
 
+      {overlaySrc && (() => {
+        const z = String(footageFx?.zone || 'center_punch').toLowerCase();
+        const grad =
+          z === 'upper_right'
+            ? 'radial-gradient(ellipse 52% 46% at 86% 18%, rgba(4,7,14,0.58) 0%, rgba(4,7,14,0.20) 55%, rgba(4,7,14,0) 100%)'
+            : z === 'upper_left'
+            ? 'radial-gradient(ellipse 52% 46% at 14% 18%, rgba(4,7,14,0.58) 0%, rgba(4,7,14,0.20) 55%, rgba(4,7,14,0) 100%)'
+            : z === 'lower_left'
+            ? 'radial-gradient(ellipse 56% 42% at 18% 86%, rgba(4,7,14,0.62) 0%, rgba(4,7,14,0.22) 55%, rgba(4,7,14,0) 100%)'
+            : z === 'lower_right'
+            ? 'radial-gradient(ellipse 56% 42% at 82% 86%, rgba(4,7,14,0.62) 0%, rgba(4,7,14,0.22) 55%, rgba(4,7,14,0) 100%)'
+            : 'radial-gradient(ellipse 68% 58% at 50% 50%, rgba(4,7,14,0.56) 0%, rgba(4,7,14,0.20) 60%, rgba(4,7,14,0) 100%)';
+        return (
+          <AbsoluteFill
+            style={{
+              pointerEvents: 'none',
+              background: grad,
+            }}
+          />
+        );
+      })()}
+
       {overlaySrc && (
         <AbsoluteFill style={{ pointerEvents: 'none' }}>
           <OffthreadVideo
