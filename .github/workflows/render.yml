@@ -453,7 +453,7 @@ jobs:
                   FAILED=0
                   break
                 fi
-                echo '[!] Worker crashed or hit 429. Rebooting instantly (Attempt \$i/10)...'
+                echo \"[!] Worker crashed or hit 429. Rebooting instantly (Attempt \$i/10)...\"
                 sleep 5
               done
               if [ \"\$FAILED\" -eq 1 ]; then
@@ -858,6 +858,10 @@ jobs:
             --filter "- /requirements.txt" --filter "- /DELETE_THIS_WHEN_SELLING_firefox_profile/**" \
             --filter "- /firefox_stealth_profile/**" --filter "- /gemini_selenium_profile/**" \
             --filter "- /ChatTTS_Models/**" --transfers 16
+          if [ -z "$VAULT" ]; then
+            VAULT=$(rclone lsf "data:Colab_AutoVideoCreator/public/channels/${{ inputs.channel_name }}/" --dirs-only 2>/dev/null | sort -V | tail -n 1 | tr -d '/')
+            echo "[+] Auto-detected VAULT: '$VAULT'"
+          fi
           mkdir -p "public/channels/${{ inputs.channel_name }}/$VAULT"
           rclone copy --tpslimit 10 --tpslimit-burst 10 --retries 15 --retries-sleep 30s --contimeout 60s "data:Colab_AutoVideoCreator/channels/${{ inputs.channel_name }}/to upload/$VAULT"  "public/channels/${{ inputs.channel_name }}/$VAULT" --transfers 16 || true
           rclone mkdir "data:Colab_AutoVideoCreator/public/channels/${{ inputs.channel_name }}/$VAULT" || true
@@ -926,6 +930,12 @@ jobs:
           NVIDIA_API_KEY_2: ${{ secrets.NVIDIA_API_KEY_2 }}
           GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
         run: |
+          ACTUAL_VAULT="${{ needs.creation_job.outputs.vault_name }}"
+          if [ -z "$ACTUAL_VAULT" ]; then
+            LATEST_DIR=$(ls -td "public/channels/${{ inputs.channel_name }}"/*/ 2>/dev/null | head -n 1)
+            [ -n "$LATEST_DIR" ] && ACTUAL_VAULT=$(basename "$LATEST_DIR")
+            echo "[+] download_matrix auto-detected ACTUAL_VAULT='$ACTUAL_VAULT'"
+          fi
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           RUNNER_IMG="ghcr.io/mahdikaibi00-cmd/videocreator-runner:v1.0"
           sleep $(( (RANDOM % 15) + 1 ))
@@ -951,7 +961,7 @@ jobs:
             -e YOUTUBE_TOTAL_WORKERS="9" \
             -e CHANNEL_NAME="${{ inputs.channel_name }}" \
             -e DRIVE_BASE_DIR="Colab_AutoVideoCreator" \
-            -e VAULT_NAME="${{ needs.creation_job.outputs.vault_name }}" \
+            -e VAULT_NAME="$ACTUAL_VAULT" \
             -e GITHUB_RUN_ID="${{ github.run_id }}" \
             -e GH_TOKEN="${{ github.token }}" \
             -e NVIDIA_API_KEY="${{ secrets.NVIDIA_API_KEY }}" \
@@ -960,13 +970,14 @@ jobs:
             -e OPENAI_BASE_URL="http://127.0.0.1:8317/v1" \
             "$RUNNER_IMG" \
             bash -c "
-              for r in {1..3}; do xvfb-run -a python -u download_worker.py && break || { echo 'Crash (Attempt \$r), retrying...'; sleep 5; }; done || true
+              for r in {1..3}; do xvfb-run -a python -u download_worker.py && break || { echo \"Crash (Attempt \$r), retrying...\"; sleep 5; }; done || true
 
+              if [ -z \"\$VAULT_NAME\" ]; then LATEST_DIR=\$(ls -td \"public/channels/\$CHANNEL_NAME\"/*/ 2>/dev/null | head -n 1); [ -n \"\$LATEST_DIR\" ] && VAULT_NAME=\$(basename \"\$LATEST_DIR\"); export VAULT_NAME; fi
               echo '[+] Fetching google_image_candidates.json if available...'
-              rm -f 'public/channels/${{ inputs.channel_name }}/\$VAULT_NAME/google_image_candidates.json'
-              rclone copy --tpslimit 10 --retries 10 'data:Colab_AutoVideoCreator/public/channels/${{ inputs.channel_name }}/\$VAULT_NAME' 'public/channels/${{ inputs.channel_name }}/\$VAULT_NAME' --include 'google_image_candidates.json' || true
+              rm -f \"public/channels/\$CHANNEL_NAME/\$VAULT_NAME/google_image_candidates.json\"
+              rclone copy --tpslimit 10 --retries 10 \"data:\$DRIVE_BASE_DIR/public/channels/\$CHANNEL_NAME/\$VAULT_NAME\" \"public/channels/\$CHANNEL_NAME/\$VAULT_NAME\" --include 'google_image_candidates.json' || true
               if [ -f overlay_worker.py ]; then
-                for r in {1..3}; do xvfb-run -a python -u overlay_worker.py && break || { echo 'Crash (Attempt \$r), retrying...'; sleep 5; }; done || true
+                for r in {1..3}; do xvfb-run -a python -u overlay_worker.py && break || { echo \"Crash (Attempt \$r), retrying...\"; sleep 5; }; done || true
               else
                 echo '[!] overlay_worker.py not found. Creating empty partial to prevent merge stall.'
                 python3 -c 'import json; json.dump({\"worker_id\": ${{ matrix.worker }}, \"scenes\": {}}, open(\"partial_overlay_${{ matrix.worker }}.json\", \"w\"))' || true
@@ -985,6 +996,10 @@ jobs:
         if: always()
         run: |
           VAULT="${{ needs.creation_job.outputs.vault_name }}"
+          if [ -z "$VAULT" ]; then
+            LATEST_DIR=$(ls -td "public/channels/${{ inputs.channel_name }}"/*/ 2>/dev/null | head -n 1)
+            [ -n "$LATEST_DIR" ] && VAULT=$(basename "$LATEST_DIR")
+          fi
           PARTIAL_VID="partial_timeline_${{ matrix.worker }}.json"
           PARTIAL_OVL="partial_overlay_${{ matrix.worker }}.json"
           
