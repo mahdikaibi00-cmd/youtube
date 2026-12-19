@@ -1,0 +1,204 @@
+name: "Daily 5TB ApexMediaVault Harvester (6h)"
+
+on:
+  schedule:
+    # Runs once daily at 02:00 UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Harvest Target'
+        required: true
+        default: 'both'
+        type: choice
+        options:
+          - both
+          - motionarray
+          - epidemic
+      enable_paid_escalation:
+        description: 'Escalate watermarked clean clips to paid Download button (strictly throttled)?'
+        required: true
+        default: false
+        type: boolean
+      daily_paid_cap:
+        description: 'Hard max paid MotionArray clicks per 24h (stay well under 150)'
+        required: true
+        default: '90'
+        type: string
+      max_runtime_minutes:
+        description: 'Graceful checkpoint cutoff in minutes (320m leaves 35m flush buffer before 6h limit)'
+        required: true
+        default: '320'
+        type: string
+
+concurrency:
+  group: apex-media-vault-harvester
+  cancel-in-progress: false
+
+jobs:
+  harvest_5tb_vault:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Free Runner Disk Space (~30GB Staging Headroom)
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" 2>/dev/null || true
+          sudo docker system prune -af 2>/dev/null || true
+          df -h /
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install System Tools (ffmpeg, rclone, jq, xvfb)
+        run: |
+          for _try in 1 2 3; do
+            sudo apt-get update && sudo apt-get install -y ffmpeg rclone jq xvfb && break || sleep 10
+          done
+
+      - name: Install Python Harvester Dependencies
+        run: |
+          pip install --no-cache-dir requests numpy librosa soundfile playwright playwright-stealth fastembed
+          python -m playwright install chromium --with-deps || python -m playwright install chromium
+
+      - name: Configure [engine] & Hydrate [library] from tokens/Pipeline_library.json
+        env:
+          ENGINE_TOKEN_RAW: ${{ secrets.G_DRIVE_TOKEN }}
+          CLIENT_ID: ${{ secrets.CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.CLIENT_SECRET }}
+          RCLONE_LIBRARY_CONF: ${{ secrets.RCLONE_LIBRARY_CONF }}
+        run: |
+          mkdir -p ~/.config/rclone tokens
+          > ~/.config/rclone/rclone.conf
+
+          # 1. Configure [engine] from existing repo secrets (same as render.yml)
+          if [ -n "$ENGINE_TOKEN_RAW" ]; then
+            E_ACCESS=$(echo "$ENGINE_TOKEN_RAW" | jq -r '.token // .access_token')
+            E_REFRESH=$(echo "$ENGINE_TOKEN_RAW" | jq -r '.refresh_token')
+            E_EXPIRY=$(echo "$ENGINE_TOKEN_RAW" | jq -r '.expiry')
+            ENGINE_TOKEN="{\"access_token\":\"$E_ACCESS\",\"token_type\":\"Bearer\",\"refresh_token\":\"$E_REFRESH\",\"expiry\":\"$E_EXPIRY\"}"
+            cat << EOF >> ~/.config/rclone/rclone.conf
+          [engine]
+          type = drive
+          client_id = $CLIENT_ID
+          client_secret = $CLIENT_SECRET
+          scope = drive
+          token = $ENGINE_TOKEN
+
+          EOF
+            echo "[+] Configured [engine] remote from existing repo secrets."
+
+            # Pull Pipeline_library.json from central engine Drive (supports both tokens/ and token/)
+            rclone copyto --retries 5 --contimeout 30s "engine:Colab_AutoVideoCreator/tokens/Pipeline_library.json" "tokens/Pipeline_library.json" 2>/dev/null || \
+              rclone copyto --retries 5 --contimeout 30s "engine:Colab_AutoVideoCreator/token/Pipeline_library.json" "tokens/Pipeline_library.json" 2>/dev/null || true
+          fi
+
+          # 2. Build isolated [library] remote from tokens/Pipeline_library.json (or fallback secret)
+          if [ -s "tokens/Pipeline_library.json" ]; then
+            L_CLIENT_ID=$(jq -r '.client_id' tokens/Pipeline_library.json)
+            L_CLIENT_SECRET=$(jq -r '.client_secret' tokens/Pipeline_library.json)
+            L_ACCESS=$(jq -r '.token // .access_token' tokens/Pipeline_library.json)
+            L_REFRESH=$(jq -r '.refresh_token' tokens/Pipeline_library.json)
+            L_EXPIRY=$(jq -r '.expiry' tokens/Pipeline_library.json)
+            L_TOKEN="{\"access_token\":\"$L_ACCESS\",\"token_type\":\"Bearer\",\"refresh_token\":\"$L_REFRESH\",\"expiry\":\"$L_EXPIRY\"}"
+            cat << EOF >> ~/.config/rclone/rclone.conf
+          [library]
+          type = drive
+          client_id = $L_CLIENT_ID
+          client_secret = $L_CLIENT_SECRET
+          scope = drive
+          token = $L_TOKEN
+
+          EOF
+            echo "[+] Hydrated isolated [library] 5TB remote from tokens/Pipeline_library.json!"
+          elif [ -n "$RCLONE_LIBRARY_CONF" ]; then
+            if echo "$RCLONE_LIBRARY_CONF" | grep -q '\[library\]'; then
+              printf "%s\n" "$RCLONE_LIBRARY_CONF" >> ~/.config/rclone/rclone.conf
+            else
+              echo "$RCLONE_LIBRARY_CONF" | base64 -d >> ~/.config/rclone/rclone.conf
+            fi
+            echo "[+] Hydrated isolated [library] 5TB remote from RCLONE_LIBRARY_CONF fallback."
+          else
+            echo "[!] FATAL: Could not find tokens/Pipeline_library.json on engine:Colab_AutoVideoCreator/tokens/ and RCLONE_LIBRARY_CONF is unset!"
+            exit 1
+          fi
+
+          rclone mkdir library:ApexMediaVault/_INDEX/backups
+          rclone mkdir library:ApexMediaVault/_LICENSES
+          echo "[+] Isolated [library] 5TB Drive verified and ready!"
+
+      - name: Hydrate Optional Dormant Cookies (Used ONLY on Isolated Escalation)
+        env:
+          MOTIONARRAY_COOKIES_JSON: ${{ secrets.MOTIONARRAY_COOKIES_JSON }}
+          EPIDEMIC_COOKIES_JSON: ${{ secrets.EPIDEMIC_COOKIES_JSON }}
+        run: |
+          if [ -n "$MOTIONARRAY_COOKIES_JSON" ]; then
+            printf "%s" "$MOTIONARRAY_COOKIES_JSON" > motionarray_cookies.json
+            echo "[+] Loaded dormant motionarray_cookies.json from secret"
+          elif grep -q '\[engine\]' ~/.config/rclone/rclone.conf; then
+            rclone copyto --retries 3 "engine:Colab_AutoVideoCreator/motionarray_cookies.json" "motionarray_cookies.json" 2>/dev/null || true
+          fi
+          if [ -n "$EPIDEMIC_COOKIES_JSON" ]; then
+            printf "%s" "$EPIDEMIC_COOKIES_JSON" > epidemic_cookies.json
+            echo "[+] Loaded dormant epidemic_cookies.json from secret"
+          elif grep -q '\[engine\]' ~/.config/rclone/rclone.conf; then
+            rclone copyto --retries 3 "engine:Colab_AutoVideoCreator/epidemic_cookies.json" "epidemic_cookies.json" 2>/dev/null || true
+          fi
+
+      - name: Run Daily 6-Hour Vault Harvester
+        env:
+          VAULT_WORK_DIR: /tmp/apex_vault_work
+          LIBRARY_RCLONE_REMOTE: library
+          LIBRARY_VAULT_ROOT: ApexMediaVault
+          GEMINI_API_KEYS: ${{ secrets.GEMINI_API_KEYS }}
+          HARVEST_MODE: ${{ inputs.mode || 'both' }}
+          ENABLE_PAID_ESCALATION: ${{ inputs.enable_paid_escalation == true && '1' || '0' }}
+          DAILY_PAID_CAP: ${{ inputs.daily_paid_cap || '90' }}
+          MAX_RUNTIME_MINUTES: ${{ inputs.max_runtime_minutes || '320' }}
+        run: |
+          mkdir -p "$VAULT_WORK_DIR"
+          if [ "$HARVEST_MODE" = "epidemic" ]; then
+            python -u harvest_epidemic_vault.py \
+              --work-dir "$VAULT_WORK_DIR" \
+              --max-minutes "$MAX_RUNTIME_MINUTES"
+          elif [ "$HARVEST_MODE" = "motionarray" ]; then
+            xvfb-run -a --server-args="-screen 0 1920x1080x24" \
+              python -u harvest_motionarray_vault.py \
+              --work-dir "$VAULT_WORK_DIR" \
+              --max-minutes "$MAX_RUNTIME_MINUTES" \
+              --daily-paid-cap "$DAILY_PAID_CAP"
+          else
+            # Mode 'both': 75m Epidemic Sound (Cloaked Music + 15-Role SFX) -> remaining time MotionArray Max-Quality HLS
+            ES_MIN=75
+            MA_MIN=$(( MAX_RUNTIME_MINUTES - ES_MIN ))
+            if [ "$MA_MIN" -lt 60 ]; then MA_MIN=60; fi
+            python -u harvest_epidemic_vault.py \
+              --work-dir "$VAULT_WORK_DIR" \
+              --max-minutes "$ES_MIN" || true
+            xvfb-run -a --server-args="-screen 0 1920x1080x24" \
+              python -u harvest_motionarray_vault.py \
+              --work-dir "$VAULT_WORK_DIR" \
+              --max-minutes "$MA_MIN" \
+              --daily-paid-cap "$DAILY_PAID_CAP"
+          fi
+
+      - name: Emergency Final Flush & Index Backup (Runs Even on Cancel/Timeout)
+        if: always()
+        run: |
+          if [ -d "/tmp/apex_vault_work/staging" ]; then
+            rclone move /tmp/apex_vault_work/staging library:ApexMediaVault \
+              --transfers 4 --checkers 8 --tpslimit 8 --tpslimit-burst 1 \
+              --drive-chunk-size 64M --fast-list --drive-stop-on-upload-limit \
+              --max-transfer 700G --delete-empty-src-dirs || true
+          fi
+          if [ -d "/tmp/apex_vault_work/_INDEX" ]; then
+            rclone copy /tmp/apex_vault_work/_INDEX library:ApexMediaVault/_INDEX \
+              --exclude "backups/**" --exclude "*-wal" --exclude "*-shm" --exclude "*.tmp*" \
+              --transfers 4 --tpslimit 8 --retries 8 || true
+          fi
+          rm -f motionarray_cookies.json epidemic_cookies.json tokens/Pipeline_library.json
