@@ -9,8 +9,19 @@ import {
 } from 'remotion';
 
 export interface FootageFxSpec {
-  preset?: 'impact_shake' | 'rack_focus_dim' | 'reframe_push' | 'shock_flash' | 'subtle_push' | string;
+  preset?:
+    | 'impact_shake'
+    | 'rack_focus_dim'
+    | 'reframe_push'
+    | 'shock_flash'
+    | 'subtle_push'
+    | 'beat_step_zoom'
+    | 'dolly_in'
+    | 'dolly_out'
+    | 'whip_settle'
+    | string;
   trigger_start_ms?: number;
+  word_beat_times_ms?: number[];
   zone?: string;
   intensity?: number;
   sfx_cue?: string;
@@ -81,6 +92,41 @@ export function useFootageFx(
     });
     rgbSplitPx = dt < 0.14 ? (1 - dt / 0.14) * 7 * intensity : 0;
     flashOpacity = dt < 0.10 ? (1 - dt / 0.10) * 0.22 * intensity : 0;
+  } else if (preset === 'beat_step_zoom') {
+    const rawBeats = Array.isArray(footageFx.word_beat_times_ms) && footageFx.word_beat_times_ms.length > 0
+      ? footageFx.word_beat_times_ms.map((ms) => Math.max(0, (Number(ms) - sceneStartMs) / 1000))
+      : [triggerRelSec, triggerRelSec + 0.34, triggerRelSec + 0.68];
+    const beats = rawBeats.slice(0, 5);
+    let stepScale = 1.0;
+    let microKickY = 0;
+    let activeImpulse = 0;
+    for (let i = 0; i < beats.length; i++) {
+      const bdt = t - beats[i];
+      if (bdt >= 0) {
+        const p = clamp(bdt / 0.14, 0, 1);
+        const eased = 1 - Math.pow(1 - p, 3);
+        stepScale += 0.032 * eased * intensity;
+        const env = Math.exp(-bdt * 12) * intensity;
+        microKickY += Math.sin(bdt * 42) * 5.5 * env;
+        activeImpulse = Math.max(activeImpulse, env);
+      }
+    }
+    const firstBeat = beats[0] ?? triggerRelSec;
+    const dimEnter = interpolate(t, [firstBeat - 0.08, firstBeat + 0.18], [0, 1], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    const dimExit = interpolate(t, [Math.max(0.25, sceneDurSec - 0.30), sceneDurSec], [1, 0], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    const dk = dimEnter * dimExit * intensity;
+    scale = clamp(stepScale, 1.0, 1.18);
+    ty = microKickY;
+    blurPx = 3.2 * dk;
+    brightness = 1.0 - 0.20 * dk;
+    dimOverlayOpacity = 0.20 * dk;
+    rgbSplitPx = activeImpulse > 0.35 ? activeImpulse * 4.5 : 0;
   } else if (preset === 'rack_focus_dim') {
     const enter = interpolate(dt, [-0.08, 0.24], [0, 1], {
       extrapolateLeft: 'clamp',
@@ -114,6 +160,28 @@ export function useFootageFx(
     rgbSplitPx = env * 9;
     scale = 1.0 + 0.06 * Math.exp(-dt * 6) * intensity;
     brightness = 1.0 + 0.35 * env;
+  } else if (preset === 'dolly_in') {
+    const k = interpolate(t, [0, sceneDurSec], [0, 1], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    const eased = 1 - Math.pow(1 - k, 2.2);
+    scale = 1.0 + 0.095 * eased * intensity;
+  } else if (preset === 'dolly_out') {
+    const k = interpolate(t, [0, sceneDurSec], [0, 1], {
+      extrapolateLeft: 'clamp',
+      extrapolateRight: 'clamp',
+    });
+    const eased = 1 - Math.pow(1 - k, 2.2);
+    scale = 1.095 - 0.095 * eased * intensity;
+  } else if (preset === 'whip_settle') {
+    const p = clamp(t / 0.28, 0, 1);
+    const ease = 1 - Math.pow(1 - p, 4);
+    const zone = String(footageFx.zone || 'upper_right').toLowerCase();
+    const dir = zone.includes('left') ? -1 : 1;
+    tx = dir * (1 - ease) * 58 * intensity;
+    scale = 1.05 - 0.025 * ease + 0.03 * clamp(t / sceneDurSec, 0, 1);
+    blurPx = (1 - ease) * 2.4 * intensity;
   } else if (preset === 'subtle_push') {
     const k = interpolate(t, [0, sceneDurSec], [0, 1], {
       extrapolateLeft: 'clamp',
@@ -158,6 +226,8 @@ export const ReactiveFootageScene: React.FC<ReactiveFootageSceneProps> = ({
   sceneDurationMs,
   children,
 }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
   const overlaySrc = overlayVideoPath ? normalizeStaticPath(overlayVideoPath) : '';
   const maskSrc = behindSubjectMaskPath ? normalizeStaticPath(behindSubjectMaskPath) : '';
   const hasFx = Boolean(footageFx && footageFx.preset);
@@ -171,6 +241,19 @@ export const ReactiveFootageScene: React.FC<ReactiveFootageSceneProps> = ({
   if (!hasFx && !overlaySrc && !maskSrc) {
     return <AbsoluteFill>{children}</AbsoluteFill>;
   }
+
+  const t = frame / Math.max(1, fps);
+  const sceneDurSec = Math.max(0.5, sceneDurationMs / 1000);
+  const trigSec = Math.max(0, ((footageFx?.trigger_start_ms ?? sceneStartMs) - sceneStartMs) / 1000);
+  const scrimIn = interpolate(t, [trigSec - 0.10, trigSec + 0.16], [0, 1], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const scrimOut = interpolate(t, [Math.max(0.2, sceneDurSec - 0.28), sceneDurSec], [1, 0], {
+    extrapolateLeft: 'clamp',
+    extrapolateRight: 'clamp',
+  });
+  const scrimOpacity = clamp(scrimIn * scrimOut, 0, 1);
 
   return (
     <AbsoluteFill style={{ overflow: 'hidden', backgroundColor: '#000' }}>
@@ -197,7 +280,7 @@ export const ReactiveFootageScene: React.FC<ReactiveFootageSceneProps> = ({
         />
       )}
 
-      {overlaySrc && (() => {
+      {overlaySrc && scrimOpacity > 0.01 && (() => {
         const z = String(footageFx?.zone || 'center_punch').toLowerCase();
         const grad =
           z === 'upper_right'
@@ -213,6 +296,7 @@ export const ReactiveFootageScene: React.FC<ReactiveFootageSceneProps> = ({
           <AbsoluteFill
             style={{
               pointerEvents: 'none',
+              opacity: scrimOpacity,
               background: grad,
             }}
           />
