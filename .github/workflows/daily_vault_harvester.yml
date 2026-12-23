@@ -30,6 +30,21 @@ on:
         required: true
         default: '300'
         type: string
+      ma_max_pages:
+        description: 'Max pages per MotionArray domain query (catalog browse streams crawl up to 250 pages)'
+        required: true
+        default: '45'
+        type: string
+      es_max_pages:
+        description: 'Max pages per Epidemic Sound music/SFX query'
+        required: true
+        default: '25'
+        type: string
+      max_vault_gb:
+        description: 'Auto-stop vault storage cap in GB (4650 leaves ~350GB safety buffer on 5TB Drive)'
+        required: true
+        default: '4650'
+        type: string
 
 concurrency:
   group: apex-media-vault-harvester
@@ -226,6 +241,8 @@ jobs:
           VAULT_TOTAL_WORKERS: "10"
           GITHUB_RUN_ID: ${{ github.run_id }}
           MAX_RUNTIME_MINUTES: ${{ inputs.max_runtime_minutes || '300' }}
+          ES_MAX_PAGES: ${{ inputs.es_max_pages || '25' }}
+          MAX_VAULT_GB: ${{ inputs.max_vault_gb || '4650' }}
         run: |
           mkdir -p "$VAULT_WORK_DIR"
           python -u harvest_epidemic_vault.py \
@@ -233,7 +250,9 @@ jobs:
             --worker-id "${{ matrix.worker }}" \
             --total-workers 10 \
             --run-id "${{ github.run_id }}" \
-            --max-minutes "$MAX_RUNTIME_MINUTES"
+            --max-minutes "$MAX_RUNTIME_MINUTES" \
+            --max-pages "$ES_MAX_PAGES" \
+            --max-vault-gb "$MAX_VAULT_GB"
 
       - name: Emergency Flush & Scrub Runner
         if: always()
@@ -365,6 +384,9 @@ jobs:
           ENABLE_PAID_ESCALATION: ${{ inputs.enable_paid_escalation == true && '1' || '0' }}
           DAILY_PAID_CAP: ${{ inputs.daily_paid_cap || '90' }}
           MAX_RUNTIME_MINUTES: ${{ inputs.max_runtime_minutes || '300' }}
+          MA_MAX_PAGES: ${{ inputs.ma_max_pages || '45' }}
+          MA_BROWSE_MAX_PAGES: "250"
+          MAX_VAULT_GB: ${{ inputs.max_vault_gb || '4650' }}
         run: |
           mkdir -p "$VAULT_WORK_DIR"
           xvfb-run -a --server-args="-screen 0 1920x1080x24" \
@@ -374,6 +396,9 @@ jobs:
             --total-workers 10 \
             --run-id "${{ github.run_id }}" \
             --max-minutes "$MAX_RUNTIME_MINUTES" \
+            --max-pages "$MA_MAX_PAGES" \
+            --browse-max-pages "$MA_BROWSE_MAX_PAGES" \
+            --max-vault-gb "$MAX_VAULT_GB" \
             --daily-paid-cap "$DAILY_PAID_CAP"
 
       - name: Emergency Flush & Scrub Runner
